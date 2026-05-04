@@ -1,7 +1,10 @@
-# disk-health-scan · 磁盘健康诊断 Skill
+# disk-health-scan · 磁盘健康诊断 AI Skill
 
-> 免费磁盘健康诊断 Claude Skill。扫描→分级→你说删什么→AI 直接执行，全程不离开对话。  
-> Free disk health diagnosis Claude Skill. Scan → classify → you say what to delete → AI executes — all within the conversation.
+> 适用于任何支持 MCP Shell 的 AI 对话工具——OpenClaw、Claude Code、Claude Desktop，以及所有兼容 MCP 协议的 AI 产品。  
+> Works with any MCP Shell-capable AI: OpenClaw, Claude Code, Claude Desktop, and any MCP-compatible AI.
+
+扫描→分级→你说删什么→AI 直接执行，全程不离开对话。  
+Scan → classify → you say what to delete → AI executes — entirely within your AI conversation.
 
 ---
 
@@ -16,8 +19,20 @@
   → 「✅ 完成，释放了 X.XGB」
 ```
 
-全程在 Claude 对话里完成，无需手动执行终端命令。  
-Everything happens inside Claude — no terminal commands to copy-paste.
+---
+
+## 支持的 AI 环境 · Supported AI Environments
+
+| 环境 · Environment | Shell 工具 · Shell Tool | 配置 · Setup |
+|--|--|--|
+| **Claude Code** | 内置 Bash · Built-in Bash | ✅ 开箱即用 · No setup |
+| **OpenClaw** | mcp-shell（MCP 协议）| ⚙️ 添加一段 JSON · One JSON block |
+| **Claude Desktop** | mcp-shell（MCP 协议）| ⚙️ 添加一段 JSON · One JSON block |
+| **其他 MCP 兼容 AI · Other MCP AI** | 任何 MCP Shell 工具 · Any MCP Shell | ⚙️ 配置对应 Shell MCP |
+| Claude.ai 网页版 · Web | 无本地权限 · No local access | ❌ 不支持 · Not supported |
+
+**底层原理**：Skill 通过 AI 的 Shell 执行工具运行本地 bash 命令，实现扫描和清理。无论哪个 AI 产品，只要接入了 MCP Shell（或内置 Bash），就能完整运行这个 Skill。  
+**How it works**: The Skill runs local bash commands through your AI's Shell tool. Any AI with MCP Shell access (or built-in Bash) can run the full Skill.
 
 ---
 
@@ -36,6 +51,9 @@ bash install.sh
 - `~/.openclaw/workspace/skills/disk-health-cleanup/` → OpenClaw
 - `~/本地/我的积淀/claude桌面版/skills/disk-health-cleanup/` → Claude Desktop
 
+其他 AI 环境请将 Skill 目录复制到对应的 skills 路径。  
+For other AI environments, copy the Skill folder to the corresponding skills path.
+
 ---
 
 ## 触发词 · Trigger Words
@@ -49,15 +67,10 @@ disk full / clear cache / disk health / free up space / disk cleanup
 
 ## 环境配置 · Environment Setup
 
-Skill 扫描和删除依赖 Shell 工具执行本地命令。各环境一次性配置如下：  
-The Skill needs a Shell tool to run local commands. One-time setup per environment:
-
----
-
 ### ① Claude Code — 开箱即用 · No setup needed
 
-内置 Bash 工具，安装 Skill 后直接使用，无需任何配置。  
-Claude Code has a native Bash tool. Install the Skill and use immediately. ✅
+内置 Bash 工具，安装 Skill 后直接使用。✅  
+Native Bash tool, use immediately after install.
 
 ---
 
@@ -76,13 +89,13 @@ Claude Code has a native Bash tool. Install the Skill and use immediately. ✅
 }
 ```
 
-如果文件中已有其他 MCP 条目，在 `mcpServers` 下同级添加 `shell` 即可：  
-If the file already has other MCP entries, add `shell` at the same level:
+已有其他 MCP 条目时，在 `mcpServers` 下同级添加 `shell`：  
+If you already have other MCP entries, add `shell` at the same level:
 
 ```json
 {
   "mcpServers": {
-    "apify-or-other-mcp": { "...": "..." },
+    "your-existing-mcp": { "...": "..." },
     "shell": {
       "command": "npx",
       "args": ["-y", "mcp-shell"]
@@ -91,17 +104,13 @@ If the file already has other MCP entries, add `shell` at the same level:
 }
 ```
 
-保存后重启 OpenClaw，对话中说「清磁盘」即可。  
-Save and restart OpenClaw. Say "清磁盘" in any conversation.
+保存后重启 OpenClaw。Save and restart OpenClaw.
 
 ---
 
 ### ③ Claude Desktop
 
 **编辑 · Edit `~/Library/Application Support/Claude/claude_desktop_config.json`**
-
-在现有 `preferences` 同级添加 `mcpServers` 节：  
-Add `mcpServers` at the same level as your existing `preferences`:
 
 ```json
 {
@@ -117,31 +126,43 @@ Add `mcpServers` at the same level as your existing `preferences`:
 }
 ```
 
-保存后重启 Claude Desktop。  
-Save and restart Claude Desktop.
+保存后重启 Claude Desktop。Save and restart Claude Desktop.
 
 ---
 
-### ④ Claude.ai 网页版 · Claude.ai Web — ❌ 不支持 · Not supported
+### ④ 其他 MCP 兼容 AI · Other MCP-compatible AI
 
-网页版 AI 运行在云端，无法访问本地文件系统。请使用桌面版或 Claude Code。  
-Web AI runs in the cloud with no local filesystem access. Use the desktop app or Claude Code instead.
+在该 AI 的 MCP 配置中添加 `mcp-shell`，工具名通常为 `shell`。  
+Add `mcp-shell` to the AI's MCP config. The tool name is typically `shell`.
+
+具体配置格式参考该 AI 产品的 MCP 文档。  
+Refer to your AI product's MCP documentation for the exact config format.
+
+---
+
+### ⑤ Claude.ai 网页版 · Claude.ai Web — ❌ 不支持 · Not supported
+
+网页版 AI 运行在云端，无法访问本地文件系统。  
+Web AI runs in the cloud with no local filesystem access.
+
+---
+
+## 如果 Skill 提示「未检测到 Shell 工具」
+
+Skill 在 Phase 0 会自动探测 Shell 执行能力。若提示未检测到，说明当前 AI 环境还未配置 Shell MCP。按照上方对应环境的配置步骤操作，重启 AI 后再试。  
+The Skill auto-detects Shell capability in Phase 0. If it reports "no Shell tool found," configure MCP Shell for your environment (see above) and restart your AI.
 
 ---
 
 ## TIER 分级 · TIER Classification
 
-Skill 按三层对磁盘内容分级：  
-The Skill classifies disk content into three tiers:
-
 | 级别 · Tier | 代表路径 · Examples | 重建成本 · Rebuild | 默认操作 · Default |
 |--|--|--|--|
-| **TIER 1A** 纯缓存 | npm / pip / Homebrew / Gradle / Maven 缓存 | < 1 分钟，联网自动下载 · < 1 min | ✅ 推荐清 · Recommended |
-| **TIER 1B** 开发体验缓存 | Xcode DerivedData（20-60GB）/ Playwright / node_modules | 30 秒–15 分钟 · 30s–15min | ⚠️ 告知成本，用户选择 · Inform cost |
+| **TIER 1A** 纯缓存 | npm / pip / Homebrew / Gradle / Maven 缓存 | < 1 分钟 · < 1 min | ✅ 推荐清 · Recommended |
+| **TIER 1B** 开发体验缓存 | Xcode DerivedData / Playwright / node_modules | 30 秒–15 分钟 · 30s–15min | ⚠️ 告知成本，用户选择 · Inform cost |
 | **TIER 2** 唯一性数据 | iPhone 备份 / iOS DeviceSupport / 个人文件 | 不可恢复 · Unrecoverable | 🚫 只展示，永不动 · Display only |
 
-详细路径表：[`reference/tier-classification.md`](reference/tier-classification.md)  
-Full path table: [`reference/tier-classification.md`](reference/tier-classification.md)
+详细路径表：[`reference/tier-classification.md`](reference/tier-classification.md)
 
 ---
 
@@ -155,51 +176,9 @@ Full path table: [`reference/tier-classification.md`](reference/tier-classificat
 ---
 
 1. **User controls deletion**: Explicit "yes" required before any deletion
-2. **Full logging**: All deletions logged to `~/.disk-health.log` (time, size, path)
+2. **Full logging**: All deletions logged to `~/.disk-health.log`
 3. **TIER 2 double protection**: Warns again even if user requests it
 4. **Ambiguous = ask again**: "ok" / "sure" never treated as confirmation
-
----
-
-## 示例对话 · Sample Conversation
-
-```
-用户：清磁盘
-
-AI：━━━ Disk Health 诊断报告 · 2026-05-04 ━━━
-
-📊 磁盘概况
-  总容量: 494GB | 已用: 312GB | 可用: 182GB | 使用率: 63%
-
-🟢 TIER 1A · 纯缓存（可直接清理）
-  5.2GB  ~/.npm/_cache          → npm 包缓存，下次安装自动下载
-  3.1GB  ~/.gradle/caches       → Gradle 构建缓存，重新构建自动下载
-  1.8GB  ~/Library/Caches/pip  → Python pip 缓存，下次安装自动下载
-
-🟡 TIER 1B · 开发体验缓存（删前确认重建成本）
-  22.4GB  Xcode DerivedData → 下次编译重建，大项目约 5-15 分钟
-
-🔴 TIER 2 · 唯一性数据（仅展示，不提供清理命令）
-  68.0GB  MobileSync/Backup → iPhone 本机备份，删后不可恢复
-
-📊 可安全释放：10.1GB（TIER 1A 全清）
-
-你想怎么清？（说「清 1A」「都清」「Xcode 也清」或指定路径）
-
-用户：清 1A
-
-AI：准备清理以下内容（共 10.1GB）：
-  · ~/.npm/_cache
-  · ~/.gradle/caches
-  · ~/Library/Caches/pip
-
-确认？回复「yes」执行。
-
-用户：yes
-
-AI：✅ 完成，释放了 10.1GB
-  · 已写入 ~/.disk-health.log
-```
 
 ---
 
@@ -207,7 +186,8 @@ AI：✅ 完成，释放了 10.1GB
 
 | 版本 · Version | 日期 · Date | 说明 · Notes |
 |--|--|--|
-| **Skill v1.0** | 2026-05-04 | 纯 Skill 模式，对话式完整闭环，三环境支持 · Pure Skill mode, full conversational loop, 3 environments |
+| v1.1 | 2026-05-04 | 通用化：支持任何 MCP Shell AI · Universal: any MCP Shell AI; Phase 0 环境检测门禁 |
+| v1.0 | 2026-05-03 | 首发：Claude Code / OpenClaw / Claude Desktop · First release |
 
 ---
 
